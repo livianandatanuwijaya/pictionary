@@ -10,3 +10,4 @@ jupyter
 flask
 streamlit>=1.53
 streamlit-drawable-canvas>=0.10.0
+scikit-learn==1.7.2
