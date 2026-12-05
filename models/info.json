@@ -1,0 +1,20 @@
+{
+  "kategori": [
+    "apple",
+    "banana",
+    "bicycle",
+    "car",
+    "cat",
+    "clock",
+    "cup",
+    "fish",
+    "house",
+    "ladder",
+    "moon",
+    "star",
+    "sun",
+    "tree",
+    "umbrella"
+  ],
+  "model_terbaik": "KNN"
+}

@@ -1,0 +1,69 @@
+{
+  "kategori": [
+    "apple",
+    "banana",
+    "bicycle",
+    "car",
+    "cat",
+    "clock",
+    "cup",
+    "fish",
+    "house",
+    "ladder",
+    "moon",
+    "star",
+    "sun",
+    "tree",
+    "umbrella"
+  ],
+  "jumlah_data_awal": 60000,
+  "jumlah_fitur_hog": 1296,
+  "pembersihan": {
+    "awal": 48000,
+    "tidak_recognized": 2649,
+    "kosong_atau_penuh": 0,
+    "duplikat": 0,
+    "outlier_isolation_forest": 2274,
+    "akhir": 43077
+  },
+  "pca_variasi_tersimpan": 0.6275,
+  "knn_validasi_k": {
+    "3": 0.9381,
+    "5": 0.9425,
+    "7": 0.9438,
+    "9": 0.9427,
+    "11": 0.9408
+  },
+  "knn_k_terbaik": 7,
+  "rf_validasi": {
+    "n_estimators=100, max_depth=None": 0.914,
+    "n_estimators=100, max_depth=15": 0.9103,
+    "n_estimators=100, max_depth=25": 0.9146,
+    "n_estimators=200, max_depth=None": 0.9166,
+    "n_estimators=200, max_depth=15": 0.9128,
+    "n_estimators=200, max_depth=25": 0.9169
+  },
+  "rf_parameter_terbaik": {
+    "n_estimators": 200,
+    "max_depth": 25
+  },
+  "hasil": {
+    "KNN": {
+      "akurasi": 0.9036,
+      "f1_macro": 0.9034,
+      "waktu_training_detik": 0.23,
+      "waktu_prediksi_detik": 4.34
+    },
+    "Random Forest": {
+      "akurasi": 0.8699,
+      "f1_macro": 0.8693,
+      "waktu_training_detik": 74.43,
+      "waktu_prediksi_detik": 0.54
+    }
+  },
+  "jumlah_data": {
+    "latih_setelah_bersih": 43077,
+    "uji": 12000
+  },
+  "model_terbaik": "KNN"
+}

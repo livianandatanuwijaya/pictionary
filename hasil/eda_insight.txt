@@ -1,0 +1,4 @@
+- Jumlah data per kategori: min 4000, maks 4000 -> seimbang.
+- Recognized paling rendah: cat (83.4%), paling tinggi: clock (98.2%).
+- Goresan rata-rata terbanyak: cat (10.0), tersedikit: star (1.6).
+- Gambar paling 'penuh': cat (27.7% piksel terisi), paling 'kosong': banana (18.8%).
