@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pictionary AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #eef2f6;
+    --grid: #d5dde7;
+    --ink: #14213d;
+    --ink-soft: #55627a;
+    --marker: #2f5bff;
+    --hit: #1b8a5a;
+    --miss: #c4332b;
+    --hl: #ffd23f;
+    --panel: #ffffff;
+    --font: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #121a2b; --grid: #1d2840; --ink: #e8edf7; --ink-soft: #9aa7c0;
+      --marker: #7c9bff; --hit: #4cc38a; --miss: #ff7b72; --panel: #1a2338;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: var(--font); color: var(--ink); background-color: var(--paper);
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 24px 24px;
+    min-height: 100vh; padding: 20px 16px 40px;
+  }
+  main { max-width: 980px; margin: 0 auto; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; margin-bottom: 16px; }
+  h1 { font-size: 1rem; font-weight: 600; margin: 0; color: var(--ink-soft); }
+  #soal { font-size: clamp(2rem, 6vw, 3.4rem); font-weight: 800; line-height: 1.05; margin: 0; letter-spacing: -0.02em; }
+  #soal mark { background: var(--hl); color: #14213d; padding: 0 .2em; border-radius: 3px; }
+  .meta { display: flex; gap: 20px; font-size: 1rem; font-variant-numeric: tabular-nums; }
+  .meta b { font-weight: 800; font-size: 1.5rem; }
+  .layout { display: grid; grid-template-columns: minmax(0, 480px) minmax(0, 1fr); gap: 20px; align-items: start; }
+  @media (max-width: 820px) { .layout { grid-template-columns: 1fr; } }
+  .kanvas-wrap { background: #fff; border: 2px solid var(--ink); border-radius: 6px; box-shadow: 6px 6px 0 var(--ink); }
+  canvas { display: block; width: 100%; height: auto; aspect-ratio: 1; touch-action: none; cursor: crosshair; }
+  .tombol { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+  button {
+    font: inherit; font-weight: 600; padding: 10px 16px; border-radius: 6px; cursor: pointer;
+    border: 2px solid var(--ink); background: var(--panel); color: var(--ink);
+  }
+  button.utama { background: var(--marker); border-color: var(--marker); color: #fff; }
+  button:hover { filter: brightness(1.06); }
+  button:focus-visible, canvas:focus-visible { outline: 3px solid var(--hl); outline-offset: 2px; }
+  .panel { background: var(--panel); border: 2px solid var(--ink); border-radius: 6px; padding: 16px 18px; }
+  .panel h2 { font-size: 1.05rem; margin: 0 0 10px; }
+  .model + .model { margin-top: 18px; }
+  .model-nama { display: flex; align-items: center; gap: 8px; font-weight: 600; margin-bottom: 6px; }
+  .lencana { font-size: .78rem; background: var(--hl); color: #14213d; padding: 1px 8px; border-radius: 99px; font-weight: 600; }
+  .baris { display: grid; grid-template-columns: 5.5em 1fr 3em; align-items: center; gap: 8px; font-size: .95rem; margin: 5px 0; }
+  .batang { height: 14px; background: var(--grid); border-radius: 3px; overflow: hidden; }
+  .batang i { display: block; height: 100%; width: 0; background: var(--marker); transition: width .25s ease; }
+  .baris.cocok .batang i { background: var(--hit); }
+  .baris.cocok span:first-child { font-weight: 800; }
+  .baris span:last-child { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-soft); }
+  .kosong { color: var(--ink-soft); margin: 0; }
+  #status { min-height: 3.2em; margin: 14px 0 0; font-size: 1.15rem; font-weight: 600; }
+  #status.menang { color: var(--hit); }
+  #status.kalah, #status.galat { color: var(--miss); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Pictionary AI</h1>
+      <p id="soal">Siap main?</p>
+    </div>
+    <div class="meta" aria-live="off">
+      <div>Waktu <b id="waktu">-</b></div>
+      <div>Skor <b id="skor">0/0</b></div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <section>
+      <div class="kanvas-wrap">
+        <canvas id="kanvas" width="480" height="480" tabindex="0" aria-label="Kanvas gambar"></canvas>
+      </div>
+      <div class="tombol">
+        <button class="utama" id="btn-mulai">Mulai / Soal baru</button>
+        <button id="btn-hapus">Hapus gambar</button>
+        <button id="btn-tebak">Tebak sekarang</button>
+      </div>
+      <p id="status" role="status" aria-live="polite"></p>
+    </section>
+
+    <aside class="panel" aria-label="Tebakan AI">
+      <h2>Tebakan AI</h2>
+      <div id="hasil"><p class="kosong">Mulai menggambar, AI akan menebak setiap kali satu goresan selesai.</p></div>
+    </aside>
+  </div>
+</main>
+
+<script>
+(() => {
+  const WAKTU_RONDE = 20;
+  const kanvas = document.getElementById("kanvas");
+  const ctx = kanvas.getContext("2d");
+  const el = {
+    soal: document.getElementById("soal"), waktu: document.getElementById("waktu"),
+    skor: document.getElementById("skor"), status: document.getElementById("status"),
+    hasil: document.getElementById("hasil"),
+  };
+
+  const state = {
+    info: null,          // {kategori, nama_indonesia, model_terbaik}
+    goresan: [],         // [[xs, ys], ...]  <- format yang dibaca Penebak
+    aktif: null,
+    soal: null,
+    ronde: 0, skor: 0,
+    sisa: 0, timer: null,
+    selesai: true,
+    permintaan: 0,       // penomoran request supaya respons lama tidak menimpa yang baru
+  };
+
+  // ---------- 1. rekam coretan dari kanvas ----------
+  function titik(e) {
+    const r = kanvas.getBoundingClientRect();
+    const s = kanvas.width / r.width;     // kanvas bisa mengecil di layar kecil
+    return [(e.clientX - r.left) * s, (e.clientY - r.top) * s];
+  }
+
+  function siapkanKuas() {
+    ctx.lineWidth = 6; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#14213d";
+  }
+
+  kanvas.addEventListener("pointerdown", (e) => {
+    kanvas.setPointerCapture(e.pointerId);
+    const [x, y] = titik(e);
+    state.aktif = [[x], [y]];
+    siapkanKuas();
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 0.01, y); ctx.stroke();
+  });
+
+  kanvas.addEventListener("pointermove", (e) => {
+    if (!state.aktif) return;
+    const [x, y] = titik(e);
+    const xs = state.aktif[0], ys = state.aktif[1];
+    ctx.beginPath(); ctx.moveTo(xs[xs.length - 1], ys[ys.length - 1]); ctx.lineTo(x, y); ctx.stroke();
+    xs.push(x); ys.push(y);
+  });
+
+  function akhiriGaris() {
+    if (!state.aktif) return;
+    state.goresan.push(state.aktif.map(a => a.map(v => Math.round(v * 10) / 10)));
+    state.aktif = null;
+    tebak();                                  // ---------- 2. kirim ke back-end
+  }
+  kanvas.addEventListener("pointerup", akhiriGaris);
+  kanvas.addEventListener("pointercancel", akhiriGaris);
+
+  function hapus() {
+    ctx.clearRect(0, 0, kanvas.width, kanvas.height);
+    state.goresan = []; state.aktif = null;
+    state.permintaan++;                       // batalkan respons yang masih di jalan
+    el.hasil.innerHTML = '<p class="kosong">Belum ada gambar.</p>';
+  }
+
+  // ---------- 2-4. kirim goresan, terima tebakan, tampilkan ----------
+  async function tebak() {
+    if (!state.goresan.length) return;
+    const nomor = ++state.permintaan;
+    try {
+      const res = await fetch("/api/tebak", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ goresan: state.goresan }),
+      });
+      const data = await res.json();
+      if (nomor !== state.permintaan) return; // ada permintaan yang lebih baru
+      if (!res.ok) throw new Error(data.error || "Server menolak permintaan.");
+      tampilkan(data);
+      cekJawaban(data);                       // ---------- 5. cocokkan dengan soal
+    } catch (err) {
+      if (nomor !== state.permintaan) return;
+      setStatus("Tidak bisa menghubungi server: " + err.message + " Pastikan server.py sedang berjalan.", "galat");
+    }
+  }
+
+  function tampilkan(data) {
+    el.hasil.innerHTML = "";
+    for (const [nama, daftar] of Object.entries(data.hasil)) {
+      const blok = document.createElement("div");
+      blok.className = "model";
+      const judul = document.createElement("div");
+      judul.className = "model-nama";
+      judul.textContent = nama;
+      if (nama === data.model_terbaik) {
+        const l = document.createElement("span");
+        l.className = "lencana"; l.textContent = "dipakai untuk menilai";
+        judul.append(l);
+      }
+      blok.append(judul);
+      for (const t of daftar) {
+        const b = document.createElement("div");
+        b.className = "baris" + (t.kategori === state.soal ? " cocok" : "");
+        const n = document.createElement("span"); n.textContent = t.nama;
+        const bar = document.createElement("div"); bar.className = "batang";
+        const isi = document.createElement("i");
+        bar.append(isi);
+        const p = document.createElement("span"); p.textContent = Math.round(t.peluang * 100) + "%";
+        b.append(n, bar, p);
+        blok.append(b);
+        requestAnimationFrame(() => { isi.style.width = (t.peluang * 100) + "%"; });
+      }
+      el.hasil.append(blok);
+    }
+  }
+
+  // ---------- 5. cek tebakan & update skor ----------
+  function cekJawaban(data) {
+    if (state.selesai || !state.soal) return;
+    const tebakanUtama = data.hasil[data.model_terbaik][0].kategori;
+    if (tebakanUtama === state.soal) {
+      state.selesai = true;
+      state.skor++;
+      clearTimeout(state.timer);
+      setStatus(`Yeay! AI (${data.model_terbaik}) menebak: ${state.info.nama_indonesia[state.soal]}`, "menang");
+      perbaruiInfo();
+    }
+  }
+
+  // ---------- permainan ----------
+  function ronde() {
+    if (!state.info) return;
+    hapus();
+    state.ronde++;
+    state.soal = state.info.kategori[Math.floor(Math.random() * state.info.kategori.length)];
+    state.sisa = WAKTU_RONDE;
+    state.selesai = false;
+    el.soal.innerHTML = "";
+    el.soal.append("Gambar: ");
+    const m = document.createElement("mark");
+    m.textContent = state.info.nama_indonesia[state.soal];
+    el.soal.append(m);
+    setStatus("", "");
+    clearTimeout(state.timer);
+    hitungMundur();
+  }
+
+  function hitungMundur() {
+    perbaruiInfo();
+    if (state.selesai) return;
+    if (state.sisa <= 0) {
+      state.selesai = true;
+      setStatus(`Waktu habis! AI belum bisa menebak "${state.info.nama_indonesia[state.soal]}".`, "kalah");
+      return;
+    }
+    state.sisa--;
+    state.timer = setTimeout(hitungMundur, 1000);
+  }
+
+  function perbaruiInfo() {
+    el.waktu.textContent = state.ronde ? state.sisa + " dtk" : "-";
+    el.skor.textContent = state.skor + "/" + state.ronde;
+  }
+
+  function setStatus(teks, kelas) {
+    el.status.textContent = teks;
+    el.status.className = kelas || "";
+  }
+
+  document.getElementById("btn-mulai").addEventListener("click", ronde);
+  document.getElementById("btn-hapus").addEventListener("click", hapus);
+  document.getElementById("btn-tebak").addEventListener("click", tebak);
+
+  // ---------- muat info kategori dari back-end ----------
+  fetch("/api/info").then(r => r.json()).then(d => { state.info = d; })
+    .catch(() => setStatus("Server belum berjalan. Jalankan: python server.py", "galat"));
+})();
+</script>
+</body>
+</html>
